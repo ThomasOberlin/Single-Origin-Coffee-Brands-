@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Single Origin Coffee Brands Database</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+            line-height: 1.6;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            color: #8B4513;
+            margin-bottom: 10px;
+            font-size: 2.2em;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 2.2em;
+            font-weight: bold;
+            color: #8B4513;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .controls {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .search-section {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 15px;
+            align-items: end;
+            margin-bottom: 20px;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: #8B4513;
+        }
+        
+        .sort-select, .region-filter {
+            padding: 12px 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            font-size: 1em;
+            cursor: pointer;
+        }
+        
+        .filter-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .chip {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+        
+        .chip:hover, .chip.active {
+            background: #8B4513;
+            color: white;
+            border-color: #8B4513;
+        }
+        
+        .results-info {
+            background: #e8f4f8;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #8B4513;
+        }
+        
+        .download-section {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .download-btn {
+            background: linear-gradient(45deg, #8B4513, #A0522D);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 0.95em;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(139,69,19,0.3);
+        }
+        
+        .table-section {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .table-header {
+            background: #8B4513;
+            color: white;
+            padding: 20px;
+            font-size: 1.3em;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            max-height: 800px;
+            overflow-y: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            padding: 15px 12px;
+            text-align: left;
+            background-color: #f8f9fa;
+            font-weight: bold;
+            color: #333;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            cursor: pointer;
+            user-select: none;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        th:hover {
+            background-color: #e9ecef;
+        }
+        
+        th.sortable::after {
+            content: ' ↕';
+            opacity: 0.5;
+            font-size: 0.8em;
+        }
+        
+        th.sort-asc::after {
+            content: ' ↑';
+            opacity: 1;
+            color: #8B4513;
+        }
+        
+        th.sort-desc::after {
+            content: ' ↓';
+            opacity: 1;
+            color: #8B4513;
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9em;
+            vertical-align: top;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .brand-name {
+            font-weight: bold;
+            color: #8B4513;
+        }
+        
+        .website-link {
+            color: #0066cc;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        
+        .website-link:hover {
+            text-decoration: underline;
+        }
+        
+        .country-tag {
+            display: inline-block;
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 2px 8px;
+            margin: 2px;
+            border-radius: 12px;
+            font-size: 0.8em;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-style: italic;
+        }
+        
+        @media (max-width: 768px) {
+            .search-section {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .table-container {
+                font-size: 0.85em;
+            }
+            
+            th, td {
+                padding: 8px 6px;
+            }
+        }
+        
+        .github-corner {
+            position: fixed;
+            top: 0;
+            right: 0;
+            z-index: 1000;
+        }
+        
+        .github-corner svg {
+            fill: #8B4513;
+            color: #fff;
+            width: 80px;
+            height: 80px;
+        }
+        
+        .github-corner:hover .octo-arm {
+            animation: octocat-wave 560ms ease-in-out;
+        }
+        
+        @keyframes octocat-wave {
+            0%, 100% { transform: rotate(0) }
+            20%, 60% { transform: rotate(-25deg) }
+            40%, 80% { transform: rotate(10deg) }
+        }
+    </style>
+</head>
+<body>
+    <!-- GitHub Corner -->
+    <a href="#" class="github-corner" aria-label="View source on GitHub">
+        <svg viewBox="0 0 250 250" aria-hidden="true">
+            <path d="m0,0 0,250 250,0 0,-250z" fill="currentColor"></path>
+            <path d="m0,0 0,250 250,0 0,-250z" fill="currentColor"></path>
+            <path d="m127.5,110c-5.8,0 -10.5,4.7 -10.5,10.5s4.7,10.5 10.5,10.5 10.5,-4.7 10.5,-10.5 -4.7,-10.5 -10.5,-10.5zm-2.5,-5v15h5v-15h-5z" fill="currentColor" fill-rule="evenodd"></path>
+            <path d="m115,115 15,0 0,15 -15,0 0,-15z" fill="#fff"></path>
+        </svg>
+    </a>
+
+    <div class="header">
+        <div class="coffee-icon">☕</div>
+        <h1>Single Origin Coffee Brands Database</h1>
+        <p>Discover and explore coffee brands offering single-origin beans from around the world</p>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-number" id="totalBrandsCount">57</div>
+            <div class="stat-label">Total Brands</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="visibleBrandsCount">57</div>
+            <div class="stat-label">Shown</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">25+</div>
+            <div class="stat-label">Countries</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">200+</div>
+            <div class="stat-label">Farms & Sources</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="search-section">
+            <div>
+                <label for="searchBox" style="display: block; margin-bottom: 5px; font-weight: bold; color: #333;">Search Brands</label>
+                <input type="text" id="searchBox" class="search-box" placeholder="Search by brand name, country, farm, or features...">
+            </div>
+            <div>
+                <label for="regionFilter" style="display: block; margin-bottom: 5px; font-weight: bold; color: #333;">Region</label>
+                <select id="regionFilter" class="region-filter">
+                    <option value="">All Regions</option>
+                    <option value="North America">North America</option>
+                    <option value="Europe">Europe</option>
+                    <option value="Global">Global Sources</option>
+                </select>
+            </div>
+            <div class="download-section">
+                <button class="download-btn" onclick="downloadExcel()">📊 Export Excel</button>
+            </div>
+        </div>
+
+        <div class="filter-chips">
+            <div class="chip" onclick="filterByCountry('')">All Countries</div>
+            <div class="chip" onclick="filterByCountry('Ethiopia')">Ethiopia</div>
+            <div class="chip" onclick="filterByCountry('Colombia')">Colombia</div>
+            <div class="chip" onclick="filterByCountry('Guatemala')">Guatemala</div>
+            <div class="chip" onclick="filterByCountry('Brazil')">Brazil</div>
+            <div class="chip" onclick="filterByCountry('Kenya')">Kenya</div>
+            <div class="chip" onclick="filterByCountry('Costa Rica')">Costa Rica</div>
+        </div>
+
+        <div class="results-info" id="resultsInfo">
+            Showing all 57 coffee brands. Use the search box or filters above to narrow results.
+        </div>
+    </div>
+
+    <div class="table-section">
+        <div class="table-header">
+            <span>🌍 Interactive Coffee Database</span>
+            <span id="tableCount">57 brands</span>
+        </div>
+        <div class="table-container">
+            <table id="coffeeTable">
+                <thead>
+                    <tr>
+                        <th class="sortable" onclick="sortTable(0)">Brand Name</th>
+                        <th class="sortable" onclick="sortTable(1)">Primary Countries</th>
+                        <th class="sortable" onclick="sortTable(2)">Farms/Cooperatives</th>
+                        <th class="sortable" onclick="sortTable(3)">Additional Regions</th>
+                        <th class="sortable" onclick="sortTable(4)">Notable Features</th>
+                        <th>Website</th>
+                    </tr>
+                </thead>
+                <tbody id="coffeeTableBody">
+                </tbody>
+            </table>
+            <div id="noResults" class="no-results" style="display: none;">
+                <h3>☕ No results found</h3>
+                <p>Try adjusting your search terms or filters</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const coffeeData = [
+            ["Blue Bottle Coffee", "Ethiopia, Kenya, Colombia, Brazil, Guatemala", "Three Africans blend, Various single estates", "Honduras, Rwanda, Peru, Costa Rica", "Focus on single-origin beans, 68% owned by Nestlé, third wave coffee pioneer", "https://bluebottlecoffee.com", "North America"],
+            ["Intelligentsia Coffee", "Ethiopia, Colombia", "Ethiopian Yirgacheffe, Colombian Finca El Ocaso", "Kenya, Rwanda, Brazil, Guatemala, Honduras, Nicaragua, El Salvador", "First specialty coffee company to adopt Direct Trade, pays 25% above Fair Trade price", "https://www.intelligentsia.com", "North America"],
+            ["Stumptown Coffee Roasters", "Indonesia, Latin America, Africa", "Hair Bender blend (Indonesia/Latin America/Africa)", "Colombia, Guatemala, Ethiopia, Kenya", "Direct Trade, extreme attention to detail, left-of-center vision", "https://www.stumptowncoffee.com", "North America"],
+            ["Counter Culture Coffee", "Colombia, Rwanda", "Finca El Puente (Marcala, Honduras), La Golondrina (Timbio, Colombia), Organica Cooperative", "Ethiopia, Guatemala, Costa Rica, Honduras", "B Corp certified, sustainable sourcing, transparency reports since 2009", "https://counterculturecoffee.com", "North America"],
+            ["La Colombe Coffee Roasters", "Brazil, Colombia", "Nossa Mesa (Brazil), San Roque (Colombia)", "Guatemala, Ethiopia, Kenya", "Direct partnerships with farmers, focus on sustainability", "https://www.lacolombe.com", "North America"],
+            ["Onyx Coffee Lab", "Ethiopia, Colombia, Honduras", "METAD (Addis Ababa), Hambela Estate, Kayon Mountain Farm, Gedeb Yirgacheffe", "Guatemala, Costa Rica, Peru, Kenya, Ecuador, El Salvador", "Sources from 20+ countries, transparency in pricing, direct trade", "https://onyxcoffeelab.com", "North America"],
+            ["Verve Coffee Roasters", "Guatemala, Kenya, Ethiopia", "Guatemalan Huehuetenango, Kenyan Kagumoini, Kayon Mountain Farm (Ethiopia)", "Colombia, Honduras, Rwanda, Peru, Costa Rica", "Direct trade relationships, hand-roasted daily, sustainability focus", "https://www.vervecoffee.com", "North America"],
+            ["Ritual Coffee Roasters", "Ethiopia, Kenya, Rwanda", "Small family-run farms", "Tanzania, Uganda, DRC, Costa Rica, El Salvador, Guatemala, Honduras, Mexico, Nicaragua, Colombia, Brazil, Peru", "Sweet and clean single-origins, sustainable and ethical practices", "https://ritualcoffee.com", "North America"],
+            ["Sightglass Coffee", "Ethiopia, Colombia", "Arbegona highlands (Ethiopia), Gedeb/Yirgacheffe (Worka Chelbessa), Bochessa Sidama", "Guatemala, Honduras, Rwanda, Papua New Guinea, Brazil, Kenya", "Small-batch roasted to order, USDA-certified organic options", "https://sightglasscoffee.com", "North America"],
+            ["George Howell Coffee", "Guatemala, Costa Rica, El Salvador", "Single estates and focused cooperatives, Terroir Coffee line", "Colombia, Brazil, Ethiopia, Kenya", "Pioneer of specialty coffee movement, Cup of Excellence program founder", "https://georgehowellcoffee.com", "North America"],
+            ["General Warfield's Coffee", "Peru, Uganda", "Handpicked farms in Peru and Uganda", "", "Fair-Trade and USDA Organic certifications", "N/A", "Global"],
+            ["Koffee Kult", "Sumatra, Costa Rica", "Sumatran Mandheling, Costa Rican Tarrazu", "", "Emphasizing unique flavors from specific regions", "N/A", "Global"],
+            ["Caribou Coffee", "Nicaragua, Ethiopia", "Single-origin offerings like Nicaraguan Matagalpa, Ethiopian Yirgacheffe", "Minnesota-based, various origins", "US chain (Minnesota), Rainforest Alliance Certified, single origin options available", "N/A", "North America"],
+            ["Equator Coffees", "Ethiopia, Panama", "Ethiopian Yirgacheffe, Panamanian Boquete", "Peru, Nicaragua, Guatemala, Mexico", "Cooperative-owned, sustainable mission, positive impact focus", "https://www.equatorcoffees.com", "North America"],
+            ["Pachamama Coffee", "Peru, Nicaragua, Guatemala", "Smallholder coffee farmer cooperatives", "Mexico, Ethiopia", "Global cooperative, farmer-owned and organic, directly sourced from cooperatives", "N/A", "Global"],
+            ["Café Mam", "Mexico", "Cooperatives of Mayan farmers in Chiapas", "", "Certified Fair Trade and organic beans", "N/A", "Global"],
+            ["Café Direct", "Various", "Smallholder farmers worldwide", "", "UK-based brand working directly with smallholder farmers", "N/A", "Europe"],
+            ["Higher Ground Roasters", "Various", "Organic, fair trade farms with close farmer collaboration", "", "Specializes in organic, fair trade single-origin coffees", "N/A", "Global"],
+            ["Grounds for Change", "Global", "Certified organic and fair trade cooperatives worldwide", "", "Certified organic and fair trade, sourcing from cooperatives", "N/A", "Global"],
+            ["Dean's Beans", "Various", "Ethically sourced farms globally", "", "Fair trade and organic coffee roaster", "N/A", "Global"],
+            ["Ethical Bean Coffee", "Latin America", "Cooperatives in Latin America", "", "Canadian brand offering single-origin coffee", "N/A", "North America"],
+            ["Just Coffee Cooperative", "Various", "Fair trade, organic coffee farms and cooperatives", "", "Cooperative offering fair trade, organic coffee", "N/A", "Global"],
+            ["The Coffee Farmer's Co-op", "Various", "Farmer owned cooperative", "", "Owned and operated by coffee farmers", "N/A", "Global"],
+            ["Brand Coffee Farm Uganda", "Uganda", "Single farm specialty robusta", "", "Single origin specialty robusta embracing modern farming", "N/A", "Global"],
+            ["Stone Street Coffee", "Brazil, Guatemala, Costa Rica", "Various farmer cooperatives", "Colombia, Sumatra, Honduras, Kenya", "Brooklyn-based, small-batch roasting, kosher certified", "https://stonestreetcoffee.com", "North America"],
+            ["Tandem Coffee", "Various", "Country, cooperative, and farm-specific single-origin", "Global origins", "Collections of country, cooperative, and farm-specific coffees", "N/A", "Global"],
+            ["Origin Coffee (UK)", "Various", "Specific farms and lots", "", "UK-based, offers single-origin coffee beans from specific farms", "N/A", "Europe"],
+            ["Cooperative Coffee Roasters", "Various", "Distinct estates and farms", "", "Features single-origin coffee from distinct estates", "N/A", "Global"],
+            ["Four Barrel Coffee", "Various", "Known for single farm or cooperative sourcing", "", "San Francisco-based, single farm/cooperative focus", "N/A", "North America"],
+            ["Ceremony Coffee Roasters", "Ethiopia, Rwanda, Burundi", "Various farms and cooperatives", "Peru, Colombia, Ecuador, Brazil, Guatemala, Honduras", "Specialty single-origin focus, sustainable sourcing", "https://ceremonycoffee.com", "North America"],
+            ["Klatch Coffee", "Colombia, Brazil, Guatemala", "Various single farms and cooperatives", "Ethiopia, Kenya, Jamaica, Hawaii", "Award-winning roaster, direct trade relationships", "https://www.klatchcoffee.com", "North America"],
+            ["Verena Street Coffee", "Brazil, Colombia, Sumatra", "Rainforest Alliance Certified Farms", "Honduras, Kenya, Guatemala", "Sustainably sourced, Fair Trade and organic options, 100% Arabica", "https://www.verenastreet.com", "North America"],
+            ["Radio Roasters", "Ethiopia, Colombia, Guatemala", "Single farms, cooperatives, and regions", "Honduras, Brazil, Peru", "Specialty single-origin focus", "https://www.radioroasters.com", "North America"],
+            ["Coalition Coffee Roasters", "Colombia, Guatemala, Ethiopia", "Direct trade partnerships with individual farmers", "Brazil, Honduras", "Direct trade model, modern techniques with traditional culture", "https://www.coalitionroasters.com", "North America"],
+            ["Heart Coffee Roasters", "Ethiopia, Colombia, Guatemala", "Various direct trade partnerships", "Honduras, Peru, Brazil, Kenya", "Portland-based, direct trade focus", "N/A", "North America"],
+            ["Sweet Bloom Coffee Roasters", "Colombia, Ethiopia, Guatemala", "Award-winning single estates", "Honduras, Brazil, Peru, Kenya", "Founded by award-winning roaster Andy Sprenger", "N/A", "North America"],
+            ["Bird Rock Coffee Roasters", "Global origins", "Cup of Excellence sources, Project Waterfall partnerships", "", "Consistently voted best coffee roaster in US", "N/A", "North America"],
+            ["Red Rooster Coffee Roasters", "Various origins", "Seasonal offerings from various producers", "", "Seasonal coffee offerings, aged naturals to anaerobic processing", "N/A", "Global"],
+            ["Regalia Coffee", "Global single origins", "High-quality single estates", "", "Celebrated as one of finest roasteries globally", "N/A", "Global"],
+            ["PT's Coffee", "Global origins", "Direct Trade partnerships (80% of sourcing)", "", "80% Direct Trade, socially responsible partnerships", "N/A", "North America"],
+            ["Haven Coffee Roasters", "Colombia", "Campo Hermoso (Colombia)", "", "2024 Golden Bean Gold Medal Winner for Yaba Daba Brew", "N/A", "North America"],
+            ["Superthing Coffee Roasters", "Colombia", "Finca La Reserva (Colombia)", "", "Anaerobic Honey Processed Geisha specialist", "N/A", "North America"],
+            ["Trade Coffee", "Global - curated", "Partners with craft roasters nationwide", "", "Online platform featuring multiple specialty roasters", "https://www.drinktrade.com", "North America"],
+            ["Genuine Origin Coffee", "Colombia, Costa Rica, Peru", "Campo Hermoso (Colombia), San Diego Tarrazú (Costa Rica), Yirgacheffe (Ethiopia)", "Mexico, Ethiopia", "Green coffee supplier and roasted coffee provider", "https://blog.genuineorigin.com", "Global"],
+            ["illy (Illy Caffè)", "Guatemala, Brazil, Colombia", "Single-origin Arabica beans from six countries", "Ethiopia, India, Costa Rica, El Salvador (seasonal Idillyum)", "Italian brand founded 1933, 100% Arabica, pressurized packaging innovation", "https://www.illy.com", "Europe"],
+            ["Danesi Caffè", "Rome, Italy (roaster)", "Single-origin and specialty coffee selections", "Global sourcing for single-origins", "Founded 1905 in Rome, 100% female management, combines traditional and modern approaches", "N/A", "Europe"],
+            ["Caffè Vergnano", "Global sourcing", "Own coffee farm in Kenya, diverse country sourcing", "Kenya farm, various origins", "Italy's oldest coffee roaster (1882), sustainability focus, split roasting technique", "N/A", "Europe"],
+            ["Meseta", "Global sourcing", "Single-origin coffees with quality emphasis", "Various origins", "Italian brand emphasizing quality and sustainability, rigorous quality checks", "N/A", "Europe"],
+            ["Monmouth Coffee Company", "Bolivia, Colombia, Costa Rica", "Lucía Mamani & Humberto Vilca (Bolivia), Juan Darío Gómez Collazos (Colombia), Francisco Rojas Camacho (Costa Rica)", "Various single farms, estates and cooperatives worldwide", "UK pioneer (1978), sources from small farms, direct trade relationships", "https://www.monmouthcoffee.co.uk", "Europe"],
+            ["Origin Coffee (UK)", "Global origins", "Direct trade partnerships, over 90% direct trade", "Various single farms and cooperatives", "UK specialty roaster (Cornwall), B Corp certified, 20+ years experience, sustainable sourcing", "https://www.origincoffee.co.uk", "Europe"],
+            ["Union Hand-Roasted Coffee", "Global origins", "Single country and farm sourced coffees", "Various origins worldwide", "UK specialty roaster, sustainable and ethical sourcing, single origins from farms", "https://unionroasted.com", "Europe"],
+            ["Dallmayr", "Guatemala, Costa Rica, Ethiopia", "Single-origin offerings including Ethiopia, Guatemala, Costa Rica", "Brazil, Colombia, Kenya, Papua New Guinea", "German brand (1700), Grand Cru Café line with pure varieties like Jamaica Blue Mountain, Hawaii Kona", "N/A", "Europe"],
+            ["Melitta", "Global sourcing", "Various origins for filter coffee", "Multiple origins", "German brand (1908), invented pour-over filter, sustainability focus", "N/A", "Europe"],
+            ["Tchibo", "Global sourcing", "Various blends and origins", "Brazil, Colombia, Ethiopia, Honduras", "German brand (1953), wide variety including single origins, sustainability focus", "https://tchibo.us", "Europe"],
+            ["Löfbergs", "Global origins", "100% certified sustainable coffee", "Sweden, Norway, Finland, Denmark", "Swedish roaster (1906), single origin 100% Arabica offerings, major organic and Fairtrade importer", "https://www.lofbergs.co.uk", "Europe"],
+            ["Drop Coffee Roasters", "Global single origins", "Small batch single origin offerings", "Stockholm, Sweden sourcing", "Swedish specialty roaster (2013), award-winning, focus on clarity and origin transparency", "https://www.dropcoffee.com", "Europe"],
+            ["Coffee Collective", "Global origins", "Single origin specialty coffees", "Denmark based, global sourcing", "Danish specialty roaster, third-wave coffee pioneer, transparency focus", "N/A", "Europe"],
+            ["Peet's Coffee", "Global origins", "Single Origin Series subscription", "Major coffee regions worldwide", "US pioneer (1966), founder of US specialty coffee movement, single origin series", "https://www.peets.com", "North America"],
+            ["Coava Coffee Roasters", "Global single origins", "Single origin espresso and filter coffees", "Sumatra, various origins", "US specialty roaster (Portland, 2008), focus on single origin transparency, direct partnerships", "https://coavacoffee.com", "North America"]
+        ];
+
+        let filteredData = [...coffeeData];
+        let currentSort = { column: -1, direction: 'asc' };
+
+        // Initialize the application
+        function init() {
+            displayTable(filteredData);
+            updateStats();
+            setupEventListeners();
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            const searchBox = document.getElementById('searchBox');
+            const regionFilter = document.getElementById('regionFilter');
+
+            searchBox.addEventListener('input', handleSearch);
+            regionFilter.addEventListener('change', handleRegionFilter);
+        }
+
+        // Display table data
+        function displayTable(data) {
+            const tbody = document.getElementById('coffeeTableBody');
+            const noResults = document.getElementById('noResults');
+            
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                noResults.style.display = 'block';
+                document.querySelector('.table-container table').style.display = 'none';
+                return;
+            }
+
+            noResults.style.display = 'none';
+            document.querySelector('.table-container table').style.display = 'table';
+
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                row.forEach((cell, index) => {
+                    const td = document.createElement('td');
+                    
+                    if (index === 0) { // Brand name
+                        td.innerHTML = `<div class="brand-name">${cell}</div>`;
+                    } else if (index === 5) { // Website
+                        if (cell !== 'N/A' && cell !== '') {
+                            td.innerHTML = `<a href="${cell}" target="_blank" class="website-link">Visit Site</a>`;
+                        } else {
+                            td.textContent = 'N/A';
+                        }
+                    } else if (index === 1) { // Countries - add tags
+                        const countries = cell.split(',').map(c => c.trim());
+                        if (countries.length > 3) {
+                            td.innerHTML = countries.slice(0, 3).map(c => 
+                                `<span class="country-tag">${c}</span>`
+                            ).join('') + ` <span style="color: #666;">+${countries.length - 3} more</span>`;
+                        } else {
+                            td.innerHTML = countries.map(c => 
+                                `<span class="country-tag">${c}</span>`
+                            ).join('');
+                        }
+                    } else {
+                        td.textContent = cell;
+                    }
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+
+            updateTableCount(data.length);
+        }
+
+        // Handle search functionality
+        function handleSearch() {
+            const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+            const regionFilter = document.getElementById('regionFilter').value;
+            
+            filteredData = coffeeData.filter(row => {
+                const matchesSearch = searchTerm === '' || 
+                    row.some(cell => cell.toLowerCase().includes(searchTerm));
+                
+                const matchesRegion = regionFilter === '' || row[6] === regionFilter;
+                
+                return matchesSearch && matchesRegion;
+            });
+
+            displayTable(filteredData);
+            updateStats();
+            updateResultsInfo();
+        }
+
+        // Handle region filter
+        function handleRegionFilter() {
+            handleSearch(); // Reuse search logic
+        }
+
+        // Filter by country using chips
+        function filterByCountry(country) {
+            document.querySelectorAll('.chip').forEach(chip => chip.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const searchBox = document.getElementById('searchBox');
+            searchBox.value = country;
+            handleSearch();
+        }
+
+        // Sort table by column
+        function sortTable(columnIndex) {
+            // Update sort indicators
+            document.querySelectorAll('th').forEach(th => {
+                th.classList.remove('sort-asc', 'sort-desc');
+            });
+
+            let direction = 'asc';
+            if (currentSort.column === columnIndex && currentSort.direction === 'asc') {
+                direction = 'desc';
+            }
+
+            currentSort = { column: columnIndex, direction };
+
+            const th = document.querySelectorAll('th')[columnIndex];
+            th.classList.add(direction === 'asc' ? 'sort-asc' : 'sort-desc');
+
+            // Sort the data
+            filteredData.sort((a, b) => {
+                const aVal = a[columnIndex].toLowerCase();
+                const bVal = b[columnIndex].toLowerCase();
+                
+                if (direction === 'asc') {
+                    return aVal.localeCompare(bVal);
+                } else {
+                    return bVal.localeCompare(aVal);
+                }
+            });
+
+            displayTable(filteredData);
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('visibleBrandsCount').textContent = filteredData.length;
+        }
+
+        // Update table count
+        function updateTableCount(count) {
+            document.getElementById('tableCount').textContent = `${count} brands`;
+        }
+
+        // Update results info
+        function updateResultsInfo() {
+            const resultsInfo = document.getElementById('resultsInfo');
+            const searchTerm = document.getElementById('searchBox').value;
+            const regionFilter = document.getElementById('regionFilter').value;
+            
+            let message = `Showing ${filteredData.length} of ${coffeeData.length} coffee brands.`;
+            
+            if (searchTerm || regionFilter) {
+                message += ' Filters applied:';
+                if (searchTerm) message += ` Search: "${searchTerm}"`;
+                if (regionFilter) message += ` Region: ${regionFilter}`;
+            } else {
+                message += ' Use the search box or filters above to narrow results.';
+            }
+            
+            resultsInfo.textContent = message;
+        }
+
+        // Download Excel function
+        function downloadExcel() {
+            try {
+                const headers = ["Brand Name", "Country of Origin", "Farm/Location/Cooperative", "Additional Countries", "Notable Features", "Website"];
+                const excelData = [headers, ...filteredData.map(row => row.slice(0, 6))];
+                
+                const workbook = XLSX.utils.book_new();
+                const worksheet = XLSX.utils.aoa_to_sheet(excelData);
+                
+                const colWidths = [
+                    {wch: 25}, {wch: 30}, {wch: 35}, {wch: 25}, {wch: 50}, {wch: 30}
+                ];
+                worksheet['!cols'] = colWidths;
+                
+                XLSX.utils.book_append_sheet(workbook, worksheet, "Single Origin Coffee Brands");
+                XLSX.writeFile(workbook, "Single_Origin_Coffee_Brands_Database.xlsx");
+                
+            } catch (error) {
+                console.error('Error generating Excel file:', error);
+                alert('Error generating Excel file. Please try again.');
+            }
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
